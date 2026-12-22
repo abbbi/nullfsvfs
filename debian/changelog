@@ -1,3 +1,9 @@
+nullfsvfs (0.29) unstable; urgency=medium
+
+  * Fix build on kernel versions 7.4
+
+ -- Michael Ablassmeier <abi@debian.org>  Tue, 22 Dec 2026 10:56:32 +0100
+
 nullfsvfs (0.28) unstable; urgency=medium
 
   * Fix build on kernel versions 7.3
