@@ -1,3 +1,9 @@
+nullfsvfs (0.30) unstable; urgency=medium
+
+  * Fix build for backported RHEL9/10.3 kernel.
+
+ -- Michael Ablassmeier <abi@debian.org>  Thu, 24 Dec 2026 10:47:38 +0100
+
 nullfsvfs (0.29) unstable; urgency=medium
 
   * Fix build on kernel versions 7.4
