@@ -44,6 +44,22 @@
 #include <linux/fs_parser.h>
 #endif
 
+/* EL 9.4 backports the Linux 6.1 tmpfile() change, EL 9.6 the 6.3 mnt_idmap */
+#if LINUX_VERSION_CODE >= KERNEL_VERSION(6, 1, 0)
+#define NULLFS_HAVE_TMPFILE_FILE
+#endif
+#if LINUX_VERSION_CODE >= KERNEL_VERSION(6, 3, 0)
+#define NULLFS_HAVE_MNT_IDMAP
+#endif
+#if defined(RHEL_RELEASE_CODE) && LINUX_VERSION_CODE < KERNEL_VERSION(6, 1, 0)
+#if RHEL_RELEASE_CODE >= RHEL_RELEASE_VERSION(9, 4)
+#define NULLFS_HAVE_TMPFILE_FILE
+#endif
+#if RHEL_RELEASE_CODE >= RHEL_RELEASE_VERSION(9, 6)
+#define NULLFS_HAVE_MNT_IDMAP
+#endif
+#endif
+
 #if LINUX_VERSION_CODE >= KERNEL_VERSION(7, 4, 0)
 #define nullfs_mnt_idmap const struct mnt_idmap
 #else
@@ -172,7 +188,7 @@ static const struct xattr_handler *nullfs_xattr_handlers[] = {
     &posix_acl_access_xattr_handler, &posix_acl_default_xattr_handler,
 #endif
     NULL};
-#if LINUX_VERSION_CODE >= KERNEL_VERSION(6, 3, 0)
+#ifdef NULLFS_HAVE_MNT_IDMAP
 static int nullfs_set_acl(nullfs_mnt_idmap *idmap, struct dentry *dentry,
                           struct posix_acl *acl, int type)
 #elif LINUX_VERSION_CODE >= KERNEL_VERSION(6, 2, 0)
@@ -227,7 +243,7 @@ static struct kobject *exclude_kobj;
 /**
  * regular filesystem handlers, inode handling etc..
  **/
-#if LINUX_VERSION_CODE >= KERNEL_VERSION(6, 3, 0)
+#ifdef NULLFS_HAVE_MNT_IDMAP
 static int nullfs_getattr(nullfs_mnt_idmap *idmap, const struct path *path,
                           struct kstat *stat, u32 request_mask,
                           unsigned int flags) {
@@ -251,7 +267,7 @@ static int nullfs_getattr(struct vfsmount *mnt, struct dentry *dentry,
 
 #if LINUX_VERSION_CODE >= KERNEL_VERSION(6, 6, 0)
   generic_fillattr(&nop_mnt_idmap, request_mask, inode, stat);
-#elif LINUX_VERSION_CODE >= KERNEL_VERSION(6, 3, 0)
+#elif defined(NULLFS_HAVE_MNT_IDMAP)
   generic_fillattr(&nop_mnt_idmap, inode, stat);
 #elif LINUX_VERSION_CODE >= KERNEL_VERSION(5, 12, 0)
   generic_fillattr(&init_user_ns, inode, stat);
@@ -440,7 +456,7 @@ struct inode *nullfs_get_inode(struct super_block *sb, const struct inode *dir,
 
   if (inode) {
     inode->i_ino = get_next_ino();
-#if LINUX_VERSION_CODE >= KERNEL_VERSION(6, 3, 0)
+#ifdef NULLFS_HAVE_MNT_IDMAP
     inode_init_owner(&nop_mnt_idmap, inode, dir, mode);
 #elif LINUX_VERSION_CODE >= KERNEL_VERSION(5, 12, 0)
     inode_init_owner(&init_user_ns, inode, dir, mode);
@@ -507,7 +523,7 @@ static inline umode_t nullfs_apply_umask(umode_t mode) {
   return (mode & S_IFMT) | ((mode & S_IALLUGO) & ~current_umask());
 }
 
-#if LINUX_VERSION_CODE >= KERNEL_VERSION(6, 3, 0)
+#ifdef NULLFS_HAVE_MNT_IDMAP
 static int nullfs_mknod(nullfs_mnt_idmap *idmap, struct inode *dir,
                         struct dentry *dentry, umode_t mode, dev_t dev)
 #elif LINUX_VERSION_CODE >= KERNEL_VERSION(5, 12, 0)
@@ -556,7 +572,7 @@ static int nullfs_mknod(struct inode *dir, struct dentry *dentry, umode_t mode,
 #if LINUX_VERSION_CODE >= KERNEL_VERSION(6, 15, 0)
 static struct dentry *nullfs_mkdir(nullfs_mnt_idmap *idmap, struct inode *dir,
                                    struct dentry *dentry, umode_t mode)
-#elif LINUX_VERSION_CODE >= KERNEL_VERSION(6, 3, 0)
+#elif defined(NULLFS_HAVE_MNT_IDMAP)
 static int nullfs_mkdir(struct mnt_idmap *idmap, struct inode *dir,
                         struct dentry *dentry, umode_t mode)
 #elif LINUX_VERSION_CODE >= KERNEL_VERSION(5, 12, 0)
@@ -567,7 +583,7 @@ static int nullfs_mkdir(struct inode *dir, struct dentry *dentry, umode_t mode)
 #endif
 {
 
-#if LINUX_VERSION_CODE >= KERNEL_VERSION(6, 3, 0)
+#ifdef NULLFS_HAVE_MNT_IDMAP
   int retval = nullfs_mknod(&nop_mnt_idmap, dir, dentry, mode | S_IFDIR, 0);
 #elif LINUX_VERSION_CODE >= KERNEL_VERSION(5, 12, 0)
   int retval = nullfs_mknod(&init_user_ns, dir, dentry, mode | S_IFDIR, 0);
@@ -585,7 +601,7 @@ static int nullfs_mkdir(struct inode *dir, struct dentry *dentry, umode_t mode)
 #endif
 }
 
-#if LINUX_VERSION_CODE >= KERNEL_VERSION(6, 3, 0)
+#ifdef NULLFS_HAVE_MNT_IDMAP
 static int nullfs_symlink(nullfs_mnt_idmap *idmap, struct inode *dir,
                           struct dentry *dentry, const char *symname)
 #elif LINUX_VERSION_CODE >= KERNEL_VERSION(5, 12, 0)
@@ -631,7 +647,7 @@ static int nullfs_symlink(struct inode *dir, struct dentry *dentry,
 #if LINUX_VERSION_CODE >= KERNEL_VERSION(7, 3, 0)
 static int nullfs_create(nullfs_mnt_idmap *idmap, struct inode *dir,
                          struct dentry *dentry, umode_t mode)
-#elif LINUX_VERSION_CODE >= KERNEL_VERSION(6, 3, 0)
+#elif defined(NULLFS_HAVE_MNT_IDMAP)
 static int nullfs_create(struct mnt_idmap *idmap, struct inode *dir,
                          struct dentry *dentry, umode_t mode, bool excl)
 #elif LINUX_VERSION_CODE >= KERNEL_VERSION(5, 12, 0)
@@ -642,7 +658,7 @@ static int nullfs_create(struct inode *dir, struct dentry *dentry, umode_t mode,
                          bool excl)
 #endif
 {
-#if LINUX_VERSION_CODE >= KERNEL_VERSION(6, 3, 0)
+#ifdef NULLFS_HAVE_MNT_IDMAP
   return nullfs_mknod(&nop_mnt_idmap, dir, dentry, mode | S_IFREG, 0);
 #elif LINUX_VERSION_CODE >= KERNEL_VERSION(5, 12, 0)
   return nullfs_mknod(&init_user_ns, dir, dentry, mode | S_IFREG, 0);
@@ -652,10 +668,10 @@ static int nullfs_create(struct inode *dir, struct dentry *dentry, umode_t mode,
 }
 
 #if LINUX_VERSION_CODE >= KERNEL_VERSION(3, 11, 0)
-#if LINUX_VERSION_CODE >= KERNEL_VERSION(6, 3, 0)
+#ifdef NULLFS_HAVE_MNT_IDMAP
 static int nullfs_tmpfile(nullfs_mnt_idmap *idmap, struct inode *dir,
                           struct file *file, umode_t mode)
-#elif LINUX_VERSION_CODE >= KERNEL_VERSION(6, 1, 0)
+#elif defined(NULLFS_HAVE_TMPFILE_FILE)
 static int nullfs_tmpfile(struct user_namespace *mnt_userns, struct inode *dir,
                           struct file *file, umode_t mode)
 #elif LINUX_VERSION_CODE >= KERNEL_VERSION(5, 12, 0)
@@ -668,14 +684,14 @@ static int nullfs_tmpfile(struct inode *dir, struct dentry *dentry,
 {
   umode_t masked = nullfs_apply_umask(mode);
   struct inode *inode;
-#if LINUX_VERSION_CODE >= KERNEL_VERSION(6, 1, 0)
+#ifdef NULLFS_HAVE_TMPFILE_FILE
   inode = nullfs_get_inode(dir->i_sb, dir, masked, 0, file->f_path.dentry);
 #else
   inode = nullfs_get_inode(dir->i_sb, dir, masked, 0, dentry);
 #endif
   if (!inode)
     return -ENOSPC;
-#if LINUX_VERSION_CODE >= KERNEL_VERSION(6, 1, 0)
+#ifdef NULLFS_HAVE_TMPFILE_FILE
   d_tmpfile(file, inode);
   return finish_open_simple(file, 0);
 #else
