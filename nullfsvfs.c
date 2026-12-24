@@ -553,7 +553,16 @@ static int nullfs_mknod(struct inode *dir, struct dentry *dentry, umode_t mode,
   return error;
 }
 
+/* EL 10.3 backports the Linux 6.15 mkdir() change */
 #if LINUX_VERSION_CODE >= KERNEL_VERSION(6, 15, 0)
+#define NULLFS_HAVE_MKDIR_DENTRY
+#elif defined(RHEL_RELEASE_CODE)
+#if RHEL_RELEASE_CODE >= RHEL_RELEASE_VERSION(10, 3)
+#define NULLFS_HAVE_MKDIR_DENTRY
+#endif
+#endif
+
+#ifdef NULLFS_HAVE_MKDIR_DENTRY
 static struct dentry *nullfs_mkdir(nullfs_mnt_idmap *idmap, struct inode *dir,
                                    struct dentry *dentry, umode_t mode)
 #elif LINUX_VERSION_CODE >= KERNEL_VERSION(6, 3, 0)
@@ -578,7 +587,7 @@ static int nullfs_mkdir(struct inode *dir, struct dentry *dentry, umode_t mode)
   if (!retval)
     inc_nlink(dir);
 
-#if LINUX_VERSION_CODE >= KERNEL_VERSION(6, 15, 0)
+#ifdef NULLFS_HAVE_MKDIR_DENTRY
   return ERR_PTR(retval);
 #else
   return retval;
